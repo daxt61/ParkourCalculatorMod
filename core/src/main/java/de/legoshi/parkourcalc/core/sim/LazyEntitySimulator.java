@@ -24,6 +24,7 @@ public abstract class LazyEntitySimulator<E> implements Simulator {
     private StartResumeState startResume;
     private int debugTickIndex;
     private List<BlockPatch> blockPatches = Collections.emptyList();
+    private boolean playerBlockPlacementSuppressed;
 
     @Override
     public final void resetToStart() {
@@ -57,9 +58,28 @@ public abstract class LazyEntitySimulator<E> implements Simulator {
     }
 
     @Override
+    public final void setPlayerBlockPlacementSuppressed(boolean suppressed) {
+        playerBlockPlacementSuppressed = suppressed;
+    }
+
+    @Override
+    public final List<BlockOverride> getSimulatedBlockPlacements() {
+        return entity == null ? Collections.<BlockOverride>emptyList() : getSimulatedBlockPlacements(entity);
+    }
+
+    protected final boolean isPlayerBlockPlacementSuppressed() {
+        return playerBlockPlacementSuppressed;
+    }
+
+    protected List<BlockOverride> getSimulatedBlockPlacements(E entity) {
+        return Collections.emptyList();
+    }
+
+    @Override
     public final void tick() {
         E e = ensureEntity();
-        Runnable restore = blockPatches.isEmpty() ? null : placeBlockPatches(e, blockPatches);
+        // Loader implementations may add transient virtual-player blocks even when no manual patches exist.
+        Runnable restore = placeBlockPatches(e, blockPatches);
         try {
             tickEntity(e);
         } finally {
@@ -246,6 +266,7 @@ public abstract class LazyEntitySimulator<E> implements Simulator {
         pendingVelocity = null;
         pendingYaw = null;
         startResume = null;
+        playerBlockPlacementSuppressed = false;
     }
 
     protected void onInvalidate() {

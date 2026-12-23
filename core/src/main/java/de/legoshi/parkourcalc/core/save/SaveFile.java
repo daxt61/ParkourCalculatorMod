@@ -52,6 +52,7 @@ public final class SaveFile {
         public boolean yawLocked;
         public Float pitch;
         public boolean pitchLocked;
+        public double[] lookTarget;
         public int speedAmplifier;
         public int jumpBoostAmplifier;
         public int slownessAmplifier;

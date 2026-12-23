@@ -276,6 +276,11 @@ public class ForgeParkourCalculator {
         if (key == Keyboard.KEY_NONE) return;
         boolean down = Keyboard.getEventKeyState();
         if (down && key == Keyboard.KEY_ESCAPE && application.placingEscape()) return;
+        if (down && Minecraft.getMinecraft().currentScreen == null && !application.isControlPanelOpen()
+                && key == removeConstraintsKeyBinding.getKeyCode() && application.hasSingleSelectedTick()) {
+            application.captureLookTargetForSelectedTick();
+            return;
+        }
         if (down && Minecraft.getMinecraft().currentScreen == null && application.getSettings().undoRedoWithoutUi
                 && Lwjgl2InputState.isEditChordPress(key)) {
             swallowChatOpen(key);
@@ -610,7 +615,8 @@ public class ForgeParkourCalculator {
             return true;
         }
         if (keyCode == removeConstraintsKeyBinding.getKeyCode()) {
-            application.removeSelectedConstraints();
+            if (application.hasSingleSelectedTick()) application.captureLookTargetForSelectedTick();
+            else application.removeSelectedConstraints();
             return true;
         }
         if (keyCode == extendPathAndSolveKeyBinding.getKeyCode()) {

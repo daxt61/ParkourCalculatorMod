@@ -545,6 +545,8 @@ public final class SaveIO {
         r.yawLocked = row.isYawLocked();
         r.pitch = row.getPitch();
         r.pitchLocked = row.isPitchLocked();
+        Vec3dCore target = row.getLookTarget();
+        if (target != null) r.lookTarget = new double[] { target.x, target.y, target.z };
         r.speedAmplifier = row.getSpeedAmplifier();
         r.jumpBoostAmplifier = row.getJumpBoostAmplifier();
         r.slownessAmplifier = row.getSlownessAmplifier();
@@ -590,6 +592,7 @@ public final class SaveIO {
                 && r.yawLocked == row.isYawLocked()
                 && Objects.equals(r.pitch, row.getPitch())
                 && r.pitchLocked == row.isPitchLocked()
+                && lookTargetMatches(r.lookTarget, row.getLookTarget())
                 && r.speedAmplifier == row.getSpeedAmplifier()
                 && r.jumpBoostAmplifier == row.getJumpBoostAmplifier()
                 && r.slownessAmplifier == row.getSlownessAmplifier()
@@ -603,6 +606,14 @@ public final class SaveIO {
                 && r.onejumpFace == row.getOnejumpFace()
                 && r.onejumpLand == row.isOnejumpLand()
                 && optionalMatches(r, row);
+    }
+
+    private static boolean lookTargetMatches(double[] saved, Vec3dCore target) {
+        if (target == null) return saved == null;
+        return saved != null && saved.length >= 3
+                && Double.compare(saved[0], target.x) == 0
+                && Double.compare(saved[1], target.y) == 0
+                && Double.compare(saved[2], target.z) == 0;
     }
 
     private static boolean optionalMatches(SaveFile.Row r, InputRow row) {
@@ -627,6 +638,9 @@ public final class SaveIO {
         if (r != null) row.setYawLocked(r.yawLocked);
         if (r != null) row.setPitch(r.pitch);
         if (r != null) row.setPitchLocked(r.pitchLocked);
+        if (r != null && r.lookTarget != null && r.lookTarget.length >= 3) {
+            row.setLookTarget(new Vec3dCore(r.lookTarget[0], r.lookTarget[1], r.lookTarget[2]));
+        }
         if (r != null) {
             row.setSpeedAmplifier(r.speedAmplifier);
             row.setJumpBoostAmplifier(r.jumpBoostAmplifier);

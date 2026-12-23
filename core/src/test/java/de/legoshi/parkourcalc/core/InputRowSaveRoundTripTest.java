@@ -240,6 +240,30 @@ public class InputRowSaveRoundTripTest {
     }
 
     @Test
+    public void lookedAtBlockTargetRoundTripsAndCopies() throws Exception {
+        FileSystemSaveStore store = store(Files.createTempDirectory("pkc-rt-look-target"));
+        InputData in = new InputData();
+        Vec3dCore target = new Vec3dCore(12.5, 65.25, -3.75);
+        InputRow row = new InputRow();
+        row.setLookTarget(target);
+        in.getRows().add(row);
+        in.getRows().add(new InputRow());
+
+        InputData out = saveAndReload(store, in);
+        Vec3dCore restored = out.get(0).getLookTarget();
+        assertNotNull(restored);
+        assertEquals(target.x, restored.x, 0.0);
+        assertEquals(target.y, restored.y, 0.0);
+        assertEquals(target.z, restored.z, 0.0);
+        assertNull(out.get(1).getLookTarget());
+
+        Vec3dCore copied = out.get(0).copy().getLookTarget();
+        assertEquals(target.x, copied.x, 0.0);
+        assertEquals(target.y, copied.y, 0.0);
+        assertEquals(target.z, copied.z, 0.0);
+    }
+
+    @Test
     public void movementEffectsRoundTrip() throws Exception {
         FileSystemSaveStore store = store(Files.createTempDirectory("pkc-rt-effects"));
 

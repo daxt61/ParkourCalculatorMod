@@ -27,7 +27,11 @@ public final class BlockOverrideOutlines {
     }
 
     public static boolean shouldRender(Settings settings, BlockOverrideWorld world) {
-        if (world == null || !world.isAvailable()) return false;
+        if (world == null) return false;
+        // Auto-placed simulation blocks are always outlined, independently of the manual
+        // Block Overrides window and even when the real-world patcher is unavailable.
+        if (!world.simulatedPlacements().isEmpty()) return true;
+        if (!world.isAvailable()) return false;
         if (world.isReplaying() && !settings.blockOverrideOutlinesDuringReplay) return false;
         return world.preview() != null || (settings.viewBlockOverrides && !world.rows().isEmpty());
     }
@@ -35,13 +39,20 @@ public final class BlockOverrideOutlines {
     public static void render(BoxRenderer faces, Settings settings, BlockOverrideWorld world) {
         if (!shouldRender(settings, world)) return;
         double thickness = BoxStyle.blockOverrideOutlineWidth(settings);
+        int row = world.viewRow();
+        int placed = BoxStyle.blockOverridePlacedArgb(settings);
+        for (BlockOverride simulated : world.simulatedPlacements()) {
+            if (!simulated.spec().valid()) continue;
+            boolean active = simulated.activeAtRow(row);
+            shape(faces, world.shape(simulated.block), simulated.x, simulated.y, simulated.z,
+                    placed, !active, thickness);
+        }
+        if (!world.isAvailable()) return;
         int[] preview = world.preview();
         if (preview != null) {
             cube(faces, preview[0], preview[1], preview[2], world.previewArgb(), false, thickness * PREVIEW_SCALE);
         }
         if (!settings.viewBlockOverrides) return;
-        int row = world.viewRow();
-        int placed = BoxStyle.blockOverridePlacedArgb(settings);
         int ahead = BoxStyle.blockOverrideAheadArgb(settings);
         int selected = BoxStyle.blockOverrideSelectedArgb(settings);
         BlockOverride chosen = world.selected();

@@ -299,6 +299,13 @@ public final class ForgePlaybackBridge implements PlaybackBridge {
     }
 
     @Override
+    public Vec3dCore getEyePosition() {
+        net.minecraft.entity.player.EntityPlayer player = ghostMode ? ghost : McClient.player();
+        if (player == null) return null;
+        return new Vec3dCore(player.posX, player.posY + player.getEyeHeight(), player.posZ);
+    }
+
+    @Override
     public void setYaw(float absoluteYaw) {
         if (ghostMode) {
             if (ghost == null) return;

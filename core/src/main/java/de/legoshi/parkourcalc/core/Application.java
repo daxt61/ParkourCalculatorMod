@@ -559,6 +559,7 @@ public final class Application {
             }
         }
         boxController.setPitches(foldPitches(path.size()));
+        blockOverrideWorld.setSimulatedPlacements(runner.getSimulatedBlockPlacements());
         simulatedInUnloadedChunks = UnloadedChunks.touched(mc, boxController.getStates());
         if (!startDragController.isDragActive()) {
             selection.retainBelow(boxController.size());
@@ -603,6 +604,7 @@ public final class Application {
     public void onWorldChange() {
         blockPlacing.reset();
         blockOverrideWorld.releaseAll();
+        blockOverrideWorld.setSimulatedPlacements(Collections.<BlockOverride>emptyList());
         runner.invalidate();
         boxController.clearAll();
         inputData.clear();
@@ -819,6 +821,58 @@ public final class Application {
 
     public int countSelectedConstraints() {
         return constraintKeyController != null ? constraintKeyController.countSelected() : 0;
+    }
+
+    public boolean hasSingleSelectedTick() {
+        int rowIndex = selection.singleSelectedRow();
+        return rowIndex >= 0 && rowIndex < inputData.size();
+    }
+
+    public boolean captureLookTargetForSelectedTick() {
+        int rowIndex = selection.singleSelectedRow();
+        if (rowIndex < 0 || rowIndex >= inputData.size()) return false;
+        if (!mc.isReady()) {
+            pushHudMessage("No player or world available", HudMessageStyle.COLOR_WARN);
+            return false;
+        }
+        BlockHit hit = mc.getLookedAtHit();
+        if (hit == null || hit.hitVec == null) {
+            pushHudMessage("Look at a block face first", HudMessageStyle.COLOR_WARN);
+            return false;
+        }
+        Vec3dCore feet = boxController.getPosition(rowIndex);
+        boolean sneaking = boxController.getState(rowIndex) != null && boxController.getState(rowIndex).sneaking;
+        Vec3dCore eye = feet != null
+                ? new Vec3dCore(feet.x, feet.y + blockReach.eyeHeight(sneaking), feet.z)
+                : mc.getEyePosition();
+        double dx = hit.hitVec.x - eye.x;
+        double dy = hit.hitVec.y - eye.y;
+        double dz = hit.hitVec.z - eye.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        if (dx * dx + dy * dy + dz * dz < 1.0e-12) {
+            pushHudMessage("Selected tick is already at the target", HudMessageStyle.COLOR_WARN);
+            return false;
+        }
+
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
+        pitch = Math.max(-90f, Math.min(90f, pitch));
+
+        de.legoshi.parkourcalc.core.ui.InputRow row = inputData.get(rowIndex);
+        row.setYaw(yaw);
+        row.setYawLocked(true);
+        row.setPitch(pitch);
+        row.setPitchLocked(true);
+        // The target has now been resolved into the tick's concrete absolute rotations.
+        // Do not let legacy playback-time lookTarget logic override those values later.
+        row.setLookTarget(null);
+        saveController.markDirty();
+        runSimulation(rowIndex);
+        pushHudMessage("T" + (rowIndex + 1) + " now aims at the " + hit.face
+                + " face of block " + hit.x + " " + hit.y + " " + hit.z
+                + " (yaw " + String.format(java.util.Locale.ROOT, "%.2f", yaw)
+                + ", pitch " + String.format(java.util.Locale.ROOT, "%.2f", pitch) + ")");
+        return true;
     }
 
     public void captureAngleSolverBlock(BlockSelection.Kind kind) {

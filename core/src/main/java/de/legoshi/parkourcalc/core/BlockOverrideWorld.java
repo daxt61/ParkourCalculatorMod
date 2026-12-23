@@ -39,6 +39,7 @@ public final class BlockOverrideWorld {
     private int[] preview;
     private int previewArgb;
     private BlockOverride selected;
+    private List<BlockOverride> simulatedPlacements = Collections.emptyList();
     private int appliedRow = Integer.MIN_VALUE;
     private int appliedModCount = -1;
     private final Map<Long, String[]> appliedBefore = new LinkedHashMap<Long, String[]>();
@@ -102,6 +103,17 @@ public final class BlockOverrideWorld {
 
     public void setSimProblems(Map<BlockOverride, String> problems) {
         simProblems = problems == null ? Collections.<BlockOverride, String>emptyMap() : problems;
+    }
+
+    /** Results produced by automatic virtual-player block placement in the latest simulation. */
+    public void setSimulatedPlacements(List<BlockOverride> placements) {
+        simulatedPlacements = placements == null || placements.isEmpty()
+                ? Collections.<BlockOverride>emptyList()
+                : Collections.unmodifiableList(new ArrayList<BlockOverride>(placements));
+    }
+
+    public List<BlockOverride> simulatedPlacements() {
+        return simulatedPlacements;
     }
 
     public void setPreview(int[] pos, int argb) {

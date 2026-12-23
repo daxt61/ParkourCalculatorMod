@@ -4,10 +4,24 @@ import com.mojang.authlib.GameProfile;
 import de.legoshi.parkourcalc.core.anglesolver.FlowVector;
 import de.legoshi.parkourcalc.core.anglesolver.Medium;
 import de.legoshi.parkourcalc.core.sim.StartResumeState;
+//? if >=26.3 {
+import de.legoshi.parkourcalc.core.sim.BlockOverride;
+import de.legoshi.parkourcalc.core.sim.BlockPatch;
+//?}
 import de.legoshi.parkourcalc.core.sim.SubtickPath;
 import de.legoshi.parkourcalc.core.sim.Vec3dCore;
 import de.legoshi.parkourcalc.core.ui.InputRow;
 import net.minecraft.core.BlockPos;
+//? if >=26.3 {
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+//?}
 //? if >=1.21.2
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -39,6 +53,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+//? if >=26.3 {
+import java.util.Collections;
+//?}
 import java.util.Collection;
 //? if >=1.21.2
 import java.util.HashMap;
@@ -57,6 +74,14 @@ public class SimulatorEntity extends Player {
     // field works, so MC's `wasShiftKeyDown`/`hasForwardImpulse` capture pattern works as-is.
     private int sprintTriggerTime = 0;
     private boolean crouching;
+    //? if >=26.3 {
+    private final List<BlockOverride> virtualBlockPlacements = new ArrayList<BlockOverride>();
+    private ItemStack placementStack = ItemStack.EMPTY;
+    private double placementReach = 4.5;
+    private int initialPlacementHotbarSlot;
+    private int placementHotbarSlot;
+    private int simulationTick;
+    //?}
 
     private final ArrayList<Vec3dCore> subtickBuf = new ArrayList<Vec3dCore>(8);
     private boolean capturing = false;
@@ -88,6 +113,76 @@ public class SimulatorEntity extends Player {
         subtickBuf.clear();
         return result;
     }
+
+    //? if >=26.3 {
+    public void setInitialPlacementHotbarSlot(int slot) {
+        initialPlacementHotbarSlot = Math.max(0, Math.min(8, slot));
+        placementHotbarSlot = initialPlacementHotbarSlot;
+    }
+
+    public void setPlacementHotbarSlot(int slot) {
+        placementHotbarSlot = Math.max(0, Math.min(8, slot));
+    }
+
+    public int getPlacementHotbarSlot() {
+        return placementHotbarSlot;
+    }
+
+    public void setPlacementStack(ItemStack stack, double reach) {
+        placementStack = stack == null ? ItemStack.EMPTY : stack.copy();
+        placementReach = Math.max(0.0, reach);
+    }
+
+    /** Apply one placement on an RMB press edge, before movement for this tick. */
+    public void processRightClick(InputRow row, boolean suppressed) {
+        boolean pressed = row != null && row.isKeyActive(InputRow.Key.RIGHT_CLICK);
+        if (pressed && !suppressed) {
+            placeBlockAtLook(simulationTick + 1);
+        }
+        simulationTick++;
+    }
+
+    private void placeBlockAtLook(int startTick) {
+        if (placementStack.isEmpty() || !(placementStack.getItem() instanceof BlockItem item)) return;
+        if (placementReach <= 0.0) return;
+
+        Vec3 eye = getEyePosition();
+        Vec3 end = eye.add(getLookAngle().scale(placementReach));
+        BlockHitResult hit = (BlockHitResult) level().clip(new ClipContext(
+                eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, this));
+        if (hit.getType() != HitResult.Type.BLOCK) return;
+
+        BlockPlaceContext context = item.updatePlacementContext(new BlockPlaceContext(
+                level(), this, InteractionHand.MAIN_HAND, placementStack, hit));
+        if (context == null || !context.canPlace()) return;
+
+        BlockItemAccessor accessor = (BlockItemAccessor) (Object) item;
+        BlockState state = accessor.pkc$getPlacementState(context);
+        if (state == null || !accessor.pkc$canPlace(context, state)) return;
+
+        BlockPos pos = context.getClickedPos();
+        if (!state.canSurvive(level(), pos)) return;
+        BlockState before = level().getBlockState(pos);
+        String beforeSpec = BlockOverridePlacer.describe(before);
+        String placedSpec = BlockOverridePlacer.describe(state);
+        if (placedSpec.equals(beforeSpec)) return;
+
+        virtualBlockPlacements.add(new BlockOverride(startTick, BlockOverride.NO_END,
+                pos.getX(), pos.getY(), pos.getZ(), placedSpec, beforeSpec, true));
+    }
+
+    public List<BlockPatch> virtualBlockPatches() {
+        List<BlockPatch> patches = new ArrayList<BlockPatch>(virtualBlockPlacements.size());
+        for (BlockOverride row : virtualBlockPlacements) {
+            patches.add(new BlockPatch(row.x, row.y, row.z, row.block, row.before));
+        }
+        return patches;
+    }
+
+    public List<BlockOverride> virtualBlockPlacements() {
+        return Collections.unmodifiableList(new ArrayList<BlockOverride>(virtualBlockPlacements));
+    }
+    //?}
 
     /** Axis order mirrors Direction.axisStepOrder (Y first, X/Z by |component|). */
     @Override
@@ -126,6 +221,11 @@ public class SimulatorEntity extends Player {
     }
 
     public void resetPlayer(StartResumeState resume) {
+        //? if >=26.3 {
+        virtualBlockPlacements.clear();
+        simulationTick = 0;
+        placementHotbarSlot = initialPlacementHotbarSlot;
+        //?}
         this.noPhysics = true;
         this.removeAllEffects();
         this.clearFire();
@@ -727,6 +827,11 @@ public class SimulatorEntity extends Player {
         c.bpkMoveInput = this.bpkMoveInput;
         c.bpkMovedX = this.bpkMovedX;
         c.bpkMovedZ = this.bpkMovedZ;
+        //? if >=26.3 {
+        c.virtualBlockPlacements = new ArrayList<BlockOverride>(this.virtualBlockPlacements);
+        c.simulationTick = this.simulationTick;
+        c.placementHotbarSlot = this.placementHotbarSlot;
+        //?}
         return c;
     }
 
@@ -755,6 +860,12 @@ public class SimulatorEntity extends Player {
         this.bpkMoveInput = c.bpkMoveInput == null ? Vec3.ZERO : c.bpkMoveInput;
         this.bpkMovedX = c.bpkMovedX;
         this.bpkMovedZ = c.bpkMovedZ;
+        //? if >=26.3 {
+        this.virtualBlockPlacements.clear();
+        if (c.virtualBlockPlacements != null) this.virtualBlockPlacements.addAll(c.virtualBlockPlacements);
+        this.simulationTick = c.simulationTick;
+        this.placementHotbarSlot = c.placementHotbarSlot;
+        //?}
     }
 
     private void settleFluidState() {
@@ -826,5 +937,10 @@ public class SimulatorEntity extends Player {
         Vec3 bpkMoveInput;
         float bpkMovedX;
         float bpkMovedZ;
+        //? if >=26.3 {
+        List<BlockOverride> virtualBlockPlacements;
+        int simulationTick;
+        int placementHotbarSlot;
+        //?}
     }
 }

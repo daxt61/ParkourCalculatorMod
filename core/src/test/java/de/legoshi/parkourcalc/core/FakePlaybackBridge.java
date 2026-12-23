@@ -30,6 +30,7 @@ public class FakePlaybackBridge implements PlaybackBridge {
     public float yaw;
     public float headYaw;
     public float pitch;
+    public Vec3dCore eyePosition = new Vec3dCore(0.0, 1.62, 0.0);
     public final Map<InputRow.Key, Boolean> keys = new EnumMap<InputRow.Key, Boolean>(InputRow.Key.class);
     public int speedAmplifier;
     public int jumpBoostAmplifier;
@@ -46,6 +47,7 @@ public class FakePlaybackBridge implements PlaybackBridge {
     @Override public boolean isSingleplayer() { return singleplayer; }
     @Override public boolean supportsMultiplayerPlayback() { return multiplayerPlayback; }
     @Override public boolean isGamePaused() { return paused; }
+    @Override public Vec3dCore getEyePosition() { return eyePosition; }
 
     @Override
     public void teleport(Vec3dCore pos, Vec3dCore vel, float yaw, Checkpoint carry) {
