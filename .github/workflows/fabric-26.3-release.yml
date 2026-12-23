@@ -69,18 +69,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Move release tag to the exact commit being built
-        env:
-          RELEASE_TAG: v1.18.0-mc26.3-fabric
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f "$RELEASE_TAG" "$GITHUB_SHA"
-          git push origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG" --force
+      - name: Create GitHub App token for release publishing
+        id: release-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RELEASE_PLEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
 
       - name: Publish GitHub prerelease
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ steps.release-token.outputs.token }}
           tag_name: v1.18.0-mc26.3-fabric
           target_commitish: ${{ github.sha }}
           name: Parkour Calculator 1.18.0 · Fabric 26.3
