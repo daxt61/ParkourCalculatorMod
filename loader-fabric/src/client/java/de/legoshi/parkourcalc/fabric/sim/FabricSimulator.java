@@ -176,7 +176,16 @@ public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> 
 
     @Override protected void resetEntity(SimulatorEntity e, StartResumeState resume) {
         Player player = Minecraft.getInstance().player;
-        if (player != null) copyBaseAttributes(e.getAttributes(), player.getAttributes());
+        if (player != null) {
+            copyBaseAttributes(e.getAttributes(), player.getAttributes());
+            //? if >=26.3 {
+            e.setInitialPlacementHotbarSlot(player.getInventory().getSelectedSlot());
+            //?}
+        } else {
+            //? if >=26.3 {
+            e.setInitialPlacementHotbarSlot(0);
+            //?}
+        }
         ensurePair(e);
         if (pair != null) {
             pair.resetForFullRun(e, resume);
@@ -222,9 +231,8 @@ public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> 
         double reach = 4.5;
         if (source != null) {
             int slot = row.getHotbarSlot();
-            stack = (slot >= 1 && slot <= 9
-                    ? source.getInventory().getItem(slot - 1)
-                    : source.getMainHandItem()).copy();
+            if (slot >= 1 && slot <= 9) e.setPlacementHotbarSlot(slot - 1);
+            stack = source.getInventory().getItem(e.getPlacementHotbarSlot()).copy();
             reach = source.blockInteractionRange();
         }
         e.setPlacementStack(stack, reach);
