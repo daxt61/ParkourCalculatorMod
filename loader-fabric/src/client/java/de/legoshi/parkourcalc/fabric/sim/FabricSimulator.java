@@ -293,10 +293,10 @@ public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> 
     protected void tickEntity(SimulatorEntity e) {
         ensurePair(e);
         if (pair == null) {
+            preloadChunksAround(e);
             //? if >=26.3 {
             e.processRightClick(lastRow, isPlayerBlockPlacementSuppressed());
             //?}
-            preloadChunksAround(e);
             e.beginSubtickCapture();
             e.tick();
             return;
@@ -304,10 +304,10 @@ public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> 
         pair.beginTick(e, lastRow);
         boolean ticked = false;
         try {
+            preloadChunksAround(e);
             //? if >=26.3 {
             e.processRightClick(lastRow, isPlayerBlockPlacementSuppressed());
             //?}
-            preloadChunksAround(e);
             e.beginSubtickCapture();
             e.tick();
             ticked = true;
