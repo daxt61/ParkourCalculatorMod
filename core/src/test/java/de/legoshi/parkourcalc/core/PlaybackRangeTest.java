@@ -153,6 +153,40 @@ public class PlaybackRangeTest {
     }
 
     @Test
+    public void lookedAtBlockOverridesOnlyItsTickYawAndPitch() {
+        InputData data = rows(3);
+        InputRow aimed = data.get(0);
+        aimed.setYaw(123f);
+        aimed.setYawLocked(true);
+        aimed.setPitch(75f);
+        aimed.setPitchLocked(true);
+        aimed.setLookTarget(new Vec3dCore(10.0, 4.0, 10.0));
+        data.get(1).setYaw(12f);
+        data.get(1).setPitch(-2f);
+
+        FakePlaybackBridge bridge = new FakePlaybackBridge();
+        bridge.eyePosition = new Vec3dCore(0.0, 1.62, 0.0);
+        PlaybackController pc = controller(bridge, new SimulationRunner(new FakeSimulator()), data);
+        pc.start(0, data.size(), Vec3dCore.ZERO, Vec3dCore.ZERO, 0f);
+
+        pc.tick();
+        pc.tick();
+        pc.tick();
+
+        double horizontal = Math.sqrt(200.0);
+        float expectedYaw = (float) Math.toDegrees(Math.atan2(-10.0, 10.0));
+        float expectedPitch = (float) -Math.toDegrees(Math.atan2(4.0 - 1.62, horizontal));
+        assertEquals(expectedYaw, bridge.yaw, 1.0e-5f);
+        assertEquals(expectedYaw, bridge.headYaw, 1.0e-5f);
+        assertEquals(expectedPitch, bridge.pitch, 1.0e-5f);
+
+        pc.tick();
+        assertEquals("the next tick applies its own relative yaw", expectedYaw + 12f, bridge.yaw, 1.0e-5f);
+        assertEquals("the next tick applies its own relative pitch", expectedPitch - 2f, bridge.pitch, 1.0e-5f);
+        pc.stop();
+    }
+
+    @Test
     public void statusHintDescribesTheRangeButNotAFullFromTopReplay() {
         InputData data = rows(10);
         FakePlaybackBridge bridge = new FakePlaybackBridge();

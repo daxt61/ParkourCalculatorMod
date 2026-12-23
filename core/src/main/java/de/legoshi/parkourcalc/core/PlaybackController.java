@@ -385,30 +385,60 @@ public final class PlaybackController {
             bridge.setHotbarSlot(hotbarSlot - 1);
         }
         Float yaw = motion.getYaw();
+        float previousDisplayYaw = displayTargetYaw;
+        float previousTickPitch = currentTickPitch;
         prevTickYaw = displayTargetYaw;
-        if (yaw != null) {
-            if (motion.isYawLocked()) {
-                // Physics takes the raw target like setYawAbsolute; only the visible head
-                // turns the short way (e.g. -170 -> 135 turns -55, not +305).
-                currentTickYaw = yaw;
-                displayTargetYaw = prevTickYaw + shortestDelta(prevTickYaw, yaw);
-            } else if (yaw != 0f) {
-                currentTickYaw += yaw;
-                displayTargetYaw += yaw;
+        prevTickPitch = currentTickPitch;
+        boolean forcedLook = applyLookTarget(row.getLookTarget());
+        if (!forcedLook) {
+            if (yaw != null) {
+                if (motion.isYawLocked()) {
+                    // Physics takes the raw target like setYawAbsolute; only the visible head
+                    // turns the short way (e.g. -170 -> 135 turns -55, not +305).
+                    currentTickYaw = yaw;
+                    displayTargetYaw = prevTickYaw + shortestDelta(prevTickYaw, yaw);
+                } else if (yaw != 0f) {
+                    currentTickYaw += yaw;
+                    displayTargetYaw += yaw;
+                }
             }
+            currentTickPitch = applyPitch(currentTickPitch, motion);
         }
         bridge.setYaw(currentTickYaw);
         bridge.setHeadYaw(currentTickYaw);
-        prevTickPitch = currentTickPitch;
-        currentTickPitch = applyPitch(currentTickPitch, motion);
         bridge.setPitch(currentTickPitch);
         onReplayRow.accept(nextTick);
-        turnYaw = displayTargetYaw - prevTickYaw;
-        turnPitch = currentTickPitch - prevTickPitch;
+        turnYaw = displayTargetYaw - previousDisplayYaw;
+        turnPitch = currentTickPitch - previousTickPitch;
         appliedTicks++;
         tickEndNanos = System.nanoTime();
         nextTick++;
         bridge.releaseReplayLockstep();
+    }
+
+    private boolean applyLookTarget(Vec3dCore target) {
+        if (target == null) return false;
+        Vec3dCore eye = bridge.getEyePosition();
+        if (eye == null) return false;
+
+        double dx = target.x - eye.x;
+        double dy = target.y - eye.y;
+        double dz = target.z - eye.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        if (dx * dx + dy * dy + dz * dz < 1.0e-12) return false;
+
+        float targetYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float targetPitch = clampPitch((float) -Math.toDegrees(Math.atan2(dy, horizontal)));
+
+        currentTickYaw = targetYaw;
+        displayTargetYaw = targetYaw;
+        prevTickYaw = targetYaw;
+        displayedYaw = targetYaw;
+        shownHeadYaw = targetYaw;
+        currentTickPitch = targetPitch;
+        prevTickPitch = targetPitch;
+        displayedPitch = targetPitch;
+        return true;
     }
 
     private static float clampPitch(float pitch) {

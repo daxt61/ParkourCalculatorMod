@@ -1,5 +1,6 @@
 package de.legoshi.parkourcalc.core.ui;
 
+import de.legoshi.parkourcalc.core.sim.Vec3dCore;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Objects;
@@ -23,6 +24,7 @@ public class InputRow {
     private boolean yawLocked;
     private Float pitch;
     private boolean pitchLocked;
+    private Vec3dCore lookTarget;
     private final int[] effectLevels = new int[MovementEffect.count()];
     private int hotbarSlot;
     private boolean teleportEnabled;
@@ -103,6 +105,19 @@ public class InputRow {
     public void setPitchLocked(boolean pitchLocked) {
         if (this.pitchLocked != pitchLocked) modCount++;
         this.pitchLocked = pitchLocked;
+    }
+
+    public Vec3dCore getLookTarget() {
+        return lookTarget;
+    }
+
+    public void setLookTarget(Vec3dCore lookTarget) {
+        boolean same = this.lookTarget == lookTarget || (this.lookTarget != null && lookTarget != null
+                && Double.compare(this.lookTarget.x, lookTarget.x) == 0
+                && Double.compare(this.lookTarget.y, lookTarget.y) == 0
+                && Double.compare(this.lookTarget.z, lookTarget.z) == 0);
+        if (!same) modCount++;
+        this.lookTarget = lookTarget;
     }
 
     public int getSpeedAmplifier() {
@@ -258,6 +273,7 @@ public class InputRow {
         copy.yawLocked = this.yawLocked;
         copy.pitch = this.pitch;
         copy.pitchLocked = this.pitchLocked;
+        copy.lookTarget = this.lookTarget;
         System.arraycopy(this.effectLevels, 0, copy.effectLevels, 0, this.effectLevels.length);
         copy.hotbarSlot = this.hotbarSlot;
         copy.teleportEnabled = this.teleportEnabled;

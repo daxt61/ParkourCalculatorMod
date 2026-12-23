@@ -635,6 +635,14 @@ public class FabricParkourCalculator implements ClientModInitializer {
         }
     }
 
+    public static boolean captureLookTargetHotkey(int key) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.getWindow() == null || currentScreen(client) != null) return false;
+        if (key != boundKey(removeConstraintsKeyBinding) || !application.hasSingleSelectedTick()) return false;
+        application.captureLookTargetForSelectedTick();
+        return true;
+    }
+
     public static boolean dispatchOverlayHotkey(int key) {
         Minecraft client = Minecraft.getInstance();
         if (client.getWindow() == null) return false;
@@ -654,7 +662,8 @@ public class FabricParkourCalculator implements ClientModInitializer {
             return true;
         }
         if (key == boundKey(removeConstraintsKeyBinding)) {
-            application.removeSelectedConstraints();
+            if (application.hasSingleSelectedTick()) application.captureLookTargetForSelectedTick();
+            else application.removeSelectedConstraints();
             return true;
         }
         if (key == boundKey(extendPathAndSolveKeyBinding)) {

@@ -821,6 +821,30 @@ public final class Application {
         return constraintKeyController != null ? constraintKeyController.countSelected() : 0;
     }
 
+    public boolean hasSingleSelectedTick() {
+        int rowIndex = selection.singleSelectedRow();
+        return rowIndex >= 0 && rowIndex < inputData.size();
+    }
+
+    public boolean captureLookTargetForSelectedTick() {
+        int rowIndex = selection.singleSelectedRow();
+        if (rowIndex < 0 || rowIndex >= inputData.size()) return false;
+        if (!mc.isReady()) {
+            pushHudMessage("No player or world available", HudMessageStyle.COLOR_WARN);
+            return false;
+        }
+        BlockHit hit = mc.getLookedAtHit();
+        if (hit == null || hit.hitVec == null) {
+            pushHudMessage("Look at a block face first", HudMessageStyle.COLOR_WARN);
+            return false;
+        }
+        inputData.get(rowIndex).setLookTarget(hit.hitVec);
+        saveController.markDirty();
+        pushHudMessage("T" + (rowIndex + 1) + " will look at " + hit.face
+                + " face of block " + hit.x + " " + hit.y + " " + hit.z);
+        return true;
+    }
+
     public void captureAngleSolverBlock(BlockSelection.Kind kind) {
         if (blockPicker == null || angleSolverState == null || kind == null) return;
         BlockHit look = mc.getLookedAtHit();

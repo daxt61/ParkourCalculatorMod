@@ -31,6 +31,10 @@ public interface PlaybackBridge {
         teleport(pos, vel, yaw, null);
     }
 
+    default Vec3dCore getEyePosition() {
+        return null;
+    }
+
     void setKey(InputRow.Key key, boolean pressed);
 
     void setYaw(float absoluteYaw);

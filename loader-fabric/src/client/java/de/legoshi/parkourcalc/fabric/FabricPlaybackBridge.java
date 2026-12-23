@@ -501,6 +501,14 @@ public final class FabricPlaybackBridge implements PlaybackBridge {
     }
 
     @Override
+    public Vec3dCore getEyePosition() {
+        Entity player = ghostMode ? ghost : Minecraft.getInstance().player;
+        if (player == null) return null;
+        Vec3 eye = player.getEyePosition(1.0F);
+        return new Vec3dCore(eye.x, eye.y, eye.z);
+    }
+
+    @Override
     public void setYaw(float absoluteYaw) {
         if (ghostMode) {
             if (ghost == null) return;
