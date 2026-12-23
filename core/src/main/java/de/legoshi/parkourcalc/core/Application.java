@@ -559,6 +559,7 @@ public final class Application {
             }
         }
         boxController.setPitches(foldPitches(path.size()));
+        blockOverrideWorld.setSimulatedPlacements(runner.getSimulatedBlockPlacements());
         simulatedInUnloadedChunks = UnloadedChunks.touched(mc, boxController.getStates());
         if (!startDragController.isDragActive()) {
             selection.retainBelow(boxController.size());
@@ -603,6 +604,7 @@ public final class Application {
     public void onWorldChange() {
         blockPlacing.reset();
         blockOverrideWorld.releaseAll();
+        blockOverrideWorld.setSimulatedPlacements(Collections.<BlockOverride>emptyList());
         runner.invalidate();
         boxController.clearAll();
         inputData.clear();
@@ -838,10 +840,38 @@ public final class Application {
             pushHudMessage("Look at a block face first", HudMessageStyle.COLOR_WARN);
             return false;
         }
-        inputData.get(rowIndex).setLookTarget(hit.hitVec);
+        Vec3dCore feet = boxController.getPosition(rowIndex);
+        boolean sneaking = boxController.getState(rowIndex) != null && boxController.getState(rowIndex).sneaking;
+        Vec3dCore eye = feet != null
+                ? new Vec3dCore(feet.x, feet.y + blockReach.eyeHeight(sneaking), feet.z)
+                : mc.getEyePosition();
+        double dx = hit.hitVec.x - eye.x;
+        double dy = hit.hitVec.y - eye.y;
+        double dz = hit.hitVec.z - eye.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        if (dx * dx + dy * dy + dz * dz < 1.0e-12) {
+            pushHudMessage("Selected tick is already at the target", HudMessageStyle.COLOR_WARN);
+            return false;
+        }
+
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
+        pitch = Math.max(-90f, Math.min(90f, pitch));
+
+        de.legoshi.parkourcalc.core.ui.InputRow row = inputData.get(rowIndex);
+        row.setYaw(yaw);
+        row.setYawLocked(true);
+        row.setPitch(pitch);
+        row.setPitchLocked(true);
+        // The target has now been resolved into the tick's concrete absolute rotations.
+        // Do not let legacy playback-time lookTarget logic override those values later.
+        row.setLookTarget(null);
         saveController.markDirty();
-        pushHudMessage("T" + (rowIndex + 1) + " will look at " + hit.face
-                + " face of block " + hit.x + " " + hit.y + " " + hit.z);
+        runSimulation(rowIndex);
+        pushHudMessage("T" + (rowIndex + 1) + " now aims at the " + hit.face
+                + " face of block " + hit.x + " " + hit.y + " " + hit.z
+                + " (yaw " + String.format(java.util.Locale.ROOT, "%.2f", yaw)
+                + ", pitch " + String.format(java.util.Locale.ROOT, "%.2f", pitch) + ")");
         return true;
     }
 

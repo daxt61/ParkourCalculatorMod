@@ -3,6 +3,7 @@ package de.legoshi.parkourcalc.core.ports;
 import de.legoshi.parkourcalc.core.anglesolver.FlowVector;
 import de.legoshi.parkourcalc.core.anglesolver.Medium;
 import de.legoshi.parkourcalc.core.sim.Checkpoint;
+import de.legoshi.parkourcalc.core.sim.BlockOverride;
 import de.legoshi.parkourcalc.core.sim.BlockPatch;
 import de.legoshi.parkourcalc.core.sim.ServerSimEvent;
 import de.legoshi.parkourcalc.core.sim.StartResumeState;
@@ -25,6 +26,15 @@ public interface Simulator {
     void tick();
 
     default void setBlockPatches(List<BlockPatch> patches) {
+    }
+
+    /** Prevent automatic RMB placement when a matching manual Player block override owns this tick. */
+    default void setPlayerBlockPlacementSuppressed(boolean suppressed) {
+    }
+
+    /** Block placements produced by the virtual player during the most recent simulation pass. */
+    default List<BlockOverride> getSimulatedBlockPlacements() {
+        return Collections.emptyList();
     }
 
     Vec3dCore getCurrentPosition();

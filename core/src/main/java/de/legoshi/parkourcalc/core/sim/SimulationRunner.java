@@ -22,6 +22,7 @@ public final class SimulationRunner {
     private final List<Checkpoint> checkpoints = new ArrayList<>();
     private final List<ServerSimEvent> serverEvents = new ArrayList<>();
     private List<BlockOverride> simulatedOverrides = Collections.emptyList();
+    private List<BlockOverride> simulatedBlockPlacements = Collections.emptyList();
     private BlockOverrides simulatedTable;
     private int simulatedModCount;
 
@@ -80,7 +81,9 @@ public final class SimulationRunner {
             replayRows(startRow, rows, blockOverrides);
         } finally {
             simulator.setBlockPatches(Collections.<BlockPatch>emptyList());
+            simulator.setPlayerBlockPlacementSuppressed(false);
         }
+        simulatedBlockPlacements = new ArrayList<>(simulator.getSimulatedBlockPlacements());
         simulatedOverrides = new ArrayList<>(blockOverrides.all());
         simulatedTable = blockOverrides;
         simulatedModCount = blockOverrides.modCount();
@@ -94,7 +97,10 @@ public final class SimulationRunner {
     private void replayRows(int startRow, List<InputRow> rows, BlockOverrides blockOverrides) {
         for (int i = startRow; i < rows.size(); i++) {
             InputRow row = rows.get(i);
-            simulator.setBlockPatches(blockOverrides.patchesAtRow(i));
+            simulator.setPlayerBlockPlacementSuppressed(!blockOverrides.playerChangesAtRow(i).isEmpty());
+            // A Player override is created by the RMB tick itself, so it must only become
+            // solid from the following tick. Auto overrides remain active immediately.
+            simulator.setBlockPatches(blockOverrides.patchesBeforeClicksAtRow(i));
             if (row.isTeleportEnabled()) {
                 simulator.teleport(
                         new Vec3dCore(row.getTeleportX(), row.getTeleportY(), row.getTeleportZ()),
@@ -112,6 +118,10 @@ public final class SimulationRunner {
 
     public List<ServerSimEvent> getServerEvents() {
         return java.util.Collections.unmodifiableList(serverEvents);
+    }
+
+    public List<BlockOverride> getSimulatedBlockPlacements() {
+        return Collections.unmodifiableList(simulatedBlockPlacements);
     }
 
     public boolean firstTickOnGround() {
@@ -157,6 +167,7 @@ public final class SimulationRunner {
         checkpoints.clear();
         serverEvents.clear();
         simulatedOverrides = Collections.emptyList();
+        simulatedBlockPlacements = Collections.emptyList();
         simulatedTable = null;
         simulator.invalidate();
     }
