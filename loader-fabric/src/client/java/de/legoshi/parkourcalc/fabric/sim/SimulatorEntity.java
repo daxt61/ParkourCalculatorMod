@@ -78,6 +78,8 @@ public class SimulatorEntity extends Player {
     private final List<BlockOverride> virtualBlockPlacements = new ArrayList<BlockOverride>();
     private ItemStack placementStack = ItemStack.EMPTY;
     private double placementReach = 4.5;
+    private int initialPlacementHotbarSlot;
+    private int placementHotbarSlot;
     private int simulationTick;
     //?}
 
@@ -113,6 +115,19 @@ public class SimulatorEntity extends Player {
     }
 
     //? if >=26.3 {
+    public void setInitialPlacementHotbarSlot(int slot) {
+        initialPlacementHotbarSlot = Math.max(0, Math.min(8, slot));
+        placementHotbarSlot = initialPlacementHotbarSlot;
+    }
+
+    public void setPlacementHotbarSlot(int slot) {
+        placementHotbarSlot = Math.max(0, Math.min(8, slot));
+    }
+
+    public int getPlacementHotbarSlot() {
+        return placementHotbarSlot;
+    }
+
     public void setPlacementStack(ItemStack stack, double reach) {
         placementStack = stack == null ? ItemStack.EMPTY : stack.copy();
         placementReach = Math.max(0.0, reach);
@@ -209,6 +224,7 @@ public class SimulatorEntity extends Player {
         //? if >=26.3 {
         virtualBlockPlacements.clear();
         simulationTick = 0;
+        placementHotbarSlot = initialPlacementHotbarSlot;
         //?}
         this.noPhysics = true;
         this.removeAllEffects();
@@ -814,6 +830,7 @@ public class SimulatorEntity extends Player {
         //? if >=26.3 {
         c.virtualBlockPlacements = new ArrayList<BlockOverride>(this.virtualBlockPlacements);
         c.simulationTick = this.simulationTick;
+        c.placementHotbarSlot = this.placementHotbarSlot;
         //?}
         return c;
     }
@@ -847,6 +864,7 @@ public class SimulatorEntity extends Player {
         this.virtualBlockPlacements.clear();
         if (c.virtualBlockPlacements != null) this.virtualBlockPlacements.addAll(c.virtualBlockPlacements);
         this.simulationTick = c.simulationTick;
+        this.placementHotbarSlot = c.placementHotbarSlot;
         //?}
     }
 
@@ -922,6 +940,7 @@ public class SimulatorEntity extends Player {
         //? if >=26.3 {
         List<BlockOverride> virtualBlockPlacements;
         int simulationTick;
+        int placementHotbarSlot;
         //?}
     }
 }
