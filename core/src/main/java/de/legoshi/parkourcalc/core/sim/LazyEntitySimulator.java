@@ -78,7 +78,8 @@ public abstract class LazyEntitySimulator<E> implements Simulator {
     @Override
     public final void tick() {
         E e = ensureEntity();
-        Runnable restore = blockPatches.isEmpty() ? null : placeBlockPatches(e, blockPatches);
+        // Loader implementations may add transient virtual-player blocks even when no manual patches exist.
+        Runnable restore = placeBlockPatches(e, blockPatches);
         try {
             tickEntity(e);
         } finally {
