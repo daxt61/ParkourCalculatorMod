@@ -28,6 +28,7 @@ def mixins = [
 		'WorldJournalMixin',
 ]
 mixins += (modern ? ['LevelRendererSolidPassMixin'] : ['ClientLanguageMixin', 'LevelRendererMixin', 'LevelRendererTranslucentMixin', 'OptionsAccessor', 'ServerStoppingMixin'])
+if (stonecutter.eval(mc, '>=26.3')) mixins << 'BlockItemAccessor'
 mixins.sort()
 def depends = [
 		"\"fabricloader\": \">=${project.loader_version}\"",

@@ -6,6 +6,7 @@ import de.legoshi.parkourcalc.core.anglesolver.Medium;
 import de.legoshi.parkourcalc.core.sim.Checkpoint;
 import de.legoshi.parkourcalc.core.sim.ChunkRange;
 import de.legoshi.parkourcalc.core.sim.BlockPatch;
+import de.legoshi.parkourcalc.core.sim.BlockOverride;
 import de.legoshi.parkourcalc.core.sim.LazyEntitySimulator;
 import de.legoshi.parkourcalc.core.sim.ServerSimEvent;
 import de.legoshi.parkourcalc.core.sim.StartResumeState;
@@ -31,6 +32,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 //? if >=1.21.2
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
+//? if >=26.3 {
+import net.minecraft.world.item.ItemStack;
+//?}
 import net.minecraft.world.level.Level;
 //? if >=1.21 {
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -39,6 +43,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 *///?}
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> {
@@ -211,6 +216,19 @@ public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> 
     @Override protected void setInput(SimulatorEntity e, InputRow row) {
         lastRow = row;
         e.input.setData(row);
+        //? if >=26.3 {
+        Player source = Minecraft.getInstance().player;
+        ItemStack stack = ItemStack.EMPTY;
+        double reach = 4.5;
+        if (source != null) {
+            int slot = row.getHotbarSlot();
+            stack = (slot >= 1 && slot <= 9
+                    ? source.getInventory().getItem(slot - 1)
+                    : source.getMainHandItem()).copy();
+            reach = source.blockInteractionRange();
+        }
+        e.setPlacementStack(stack, reach);
+        //?}
     }
 
     @Override protected void teleportEntity(SimulatorEntity e, Vec3dCore pos, Vec3dCore velocity) {
@@ -243,14 +261,33 @@ public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> 
 
     @Override
     protected Runnable placeBlockPatches(SimulatorEntity e, List<BlockPatch> patches) {
-        if (!(e.level() instanceof ServerLevel)) return null;
-        return BlockOverridePlacer.place(e.level(), patches);
+        //? if >=26.3 {
+        // These patches are applied only for the duration of the simulated tick and restored
+        // immediately afterwards. This also lets a ClientLevel-backed simulation use them.
+        List<BlockPatch> combined = new ArrayList<BlockPatch>(patches);
+        combined.addAll(e.virtualBlockPatches());
+        return BlockOverridePlacer.place(e.level(), combined);
+        //?} else {
+        /*if (!(e.level() instanceof ServerLevel)) return null;
+        return BlockOverridePlacer.place(e.level(), patches);*/
+        //?}
     }
+
+    //? if >=26.3 {
+    @Override
+    protected List<BlockOverride> getSimulatedBlockPlacements(SimulatorEntity e) {
+        return e.virtualBlockPlacements();
+    }
+    //?}
+
 
     @Override
     protected void tickEntity(SimulatorEntity e) {
         ensurePair(e);
         if (pair == null) {
+            //? if >=26.3 {
+            e.processRightClick(lastRow, isPlayerBlockPlacementSuppressed());
+            //?}
             preloadChunksAround(e);
             e.beginSubtickCapture();
             e.tick();
@@ -259,6 +296,9 @@ public final class FabricSimulator extends LazyEntitySimulator<SimulatorEntity> 
         pair.beginTick(e, lastRow);
         boolean ticked = false;
         try {
+            //? if >=26.3 {
+            e.processRightClick(lastRow, isPlayerBlockPlacementSuppressed());
+            //?}
             preloadChunksAround(e);
             e.beginSubtickCapture();
             e.tick();
