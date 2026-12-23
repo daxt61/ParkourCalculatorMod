@@ -276,7 +276,7 @@ public class ForgeParkourCalculator {
         if (key == Keyboard.KEY_NONE) return;
         boolean down = Keyboard.getEventKeyState();
         if (down && key == Keyboard.KEY_ESCAPE && application.placingEscape()) return;
-        if (down && Minecraft.getMinecraft().currentScreen == null
+        if (down && Minecraft.getMinecraft().currentScreen == null && !application.isControlPanelOpen()
                 && key == removeConstraintsKeyBinding.getKeyCode() && application.hasSingleSelectedTick()) {
             application.captureLookTargetForSelectedTick();
             return;
