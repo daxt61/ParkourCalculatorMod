@@ -78,7 +78,6 @@ public class SimulatorEntity extends Player {
     private final List<BlockOverride> virtualBlockPlacements = new ArrayList<BlockOverride>();
     private ItemStack placementStack = ItemStack.EMPTY;
     private double placementReach = 4.5;
-    private boolean previousRightClick;
     private int simulationTick;
     //?}
 
@@ -122,10 +121,9 @@ public class SimulatorEntity extends Player {
     /** Apply one placement on an RMB press edge, before movement for this tick. */
     public void processRightClick(InputRow row, boolean suppressed) {
         boolean pressed = row != null && row.isKeyActive(InputRow.Key.RIGHT_CLICK);
-        if (pressed && !previousRightClick && !suppressed) {
+        if (pressed && !suppressed) {
             placeBlockAtLook(simulationTick + 1);
         }
-        previousRightClick = pressed;
         simulationTick++;
     }
 
@@ -210,7 +208,6 @@ public class SimulatorEntity extends Player {
     public void resetPlayer(StartResumeState resume) {
         //? if >=26.3 {
         virtualBlockPlacements.clear();
-        previousRightClick = false;
         simulationTick = 0;
         //?}
         this.noPhysics = true;
@@ -816,7 +813,6 @@ public class SimulatorEntity extends Player {
         c.bpkMovedZ = this.bpkMovedZ;
         //? if >=26.3 {
         c.virtualBlockPlacements = new ArrayList<BlockOverride>(this.virtualBlockPlacements);
-        c.previousRightClick = this.previousRightClick;
         c.simulationTick = this.simulationTick;
         //?}
         return c;
@@ -850,7 +846,6 @@ public class SimulatorEntity extends Player {
         //? if >=26.3 {
         this.virtualBlockPlacements.clear();
         if (c.virtualBlockPlacements != null) this.virtualBlockPlacements.addAll(c.virtualBlockPlacements);
-        this.previousRightClick = c.previousRightClick;
         this.simulationTick = c.simulationTick;
         //?}
     }
@@ -926,7 +921,6 @@ public class SimulatorEntity extends Player {
         float bpkMovedZ;
         //? if >=26.3 {
         List<BlockOverride> virtualBlockPlacements;
-        boolean previousRightClick;
         int simulationTick;
         //?}
     }
