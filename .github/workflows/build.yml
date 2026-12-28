@@ -62,7 +62,7 @@ jobs:
         if: github.ref == 'refs/heads/clean-latest'
         run: |
           mkdir -p release-jars
-          find loader-fabric/versions loader-forge/versions -type f -path '*/build/libs/pkc-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -exec cp {} release-jars/ \\;
+          find loader-fabric/versions loader-forge/versions -type f -path '*/build/libs/pkc-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -exec cp -t release-jars {} +
           test -n "$(find release-jars -type f -name '*.jar' -print -quit)"
           ls -lh release-jars
 
