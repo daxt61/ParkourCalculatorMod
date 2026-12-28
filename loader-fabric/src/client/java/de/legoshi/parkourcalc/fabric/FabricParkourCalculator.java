@@ -74,7 +74,7 @@ public class FabricParkourCalculator implements ClientModInitializer {
     public static KeyMapping deselectKeyBinding;
     public static KeyMapping playbackKeyBinding;
     public static KeyMapping landingConstraintsKeyBinding;
-    public static KeyMapping removeConstraintsKeyBinding;
+    public static KeyMapping forceLookAtFaceKeyBinding;
     public static KeyMapping extendPathAndSolveKeyBinding;
     private static KeyMapping applySurfaceStateKeyBinding;
     private static KeyMapping solveKeyBinding;
@@ -137,7 +137,7 @@ public class FabricParkourCalculator implements ClientModInitializer {
         deselectKeyBinding = key("key.parkourcalculator.deselect_all", InputConstants.KEY_L);
         playbackKeyBinding = key("key.parkourcalculator.toggle_playback", InputConstants.KEY_P);
         landingConstraintsKeyBinding = key("key.parkourcalculator.add_landing_constraints", InputConstants.KEY_B);
-        removeConstraintsKeyBinding = key("key.parkourcalculator.remove_selected_constraints", InputConstants.KEY_X);
+        forceLookAtFaceKeyBinding = key("key.parkourcalculator.force_look_at_face", InputConstants.KEY_X);
         extendPathAndSolveKeyBinding = key("key.parkourcalculator.extend_path_and_solve_to_block", InputConstants.KEY_U);
         applySurfaceStateKeyBinding = key("key.parkourcalculator.apply_surface_state", InputConstants.KEY_H);
         solveKeyBinding = key("key.parkourcalculator.solve", InputConstants.KEY_V);
@@ -175,7 +175,7 @@ public class FabricParkourCalculator implements ClientModInitializer {
         deselectKeyBinding = register("key.parkourcalculator.deselect_all", InputConstants.KEY_L, category);
         playbackKeyBinding = register("key.parkourcalculator.toggle_playback", InputConstants.KEY_P, category);
         landingConstraintsKeyBinding = register("key.parkourcalculator.add_landing_constraints", InputConstants.KEY_B, category);
-        removeConstraintsKeyBinding = register("key.parkourcalculator.remove_selected_constraints", InputConstants.KEY_X, category);
+        forceLookAtFaceKeyBinding = register("key.parkourcalculator.force_look_at_face", InputConstants.KEY_X, category);
         extendPathAndSolveKeyBinding = register("key.parkourcalculator.extend_path_and_solve_to_block", InputConstants.KEY_U, category);
         applySurfaceStateKeyBinding = register("key.parkourcalculator.apply_surface_state", InputConstants.KEY_H, category);
         solveKeyBinding = register("key.parkourcalculator.solve", InputConstants.KEY_V, category);
@@ -544,7 +544,7 @@ public class FabricParkourCalculator implements ClientModInitializer {
             landingConstraintsPressed = true;
         }
         boolean removeConstraintsPressed = false;
-        while (removeConstraintsKeyBinding.consumeClick()) {
+        while (forceLookAtFaceKeyBinding.consumeClick()) {
             removeConstraintsPressed = true;
         }
         boolean extendPathAndSolvePressed = false;
@@ -631,7 +631,7 @@ public class FabricParkourCalculator implements ClientModInitializer {
             application.onConstraintKey(enter, remove);
         }
         if (removeConstraintsPressed && chordFree) {
-            application.removeSelectedConstraints();
+            application.forceSelectedTickLookAtFace();
         }
         if (extendPathAndSolvePressed && chordFree) {
             triggerExtendPathAndSolve(client);
@@ -740,8 +740,8 @@ public class FabricParkourCalculator implements ClientModInitializer {
             application.onConstraintKey(enter, remove);
             return true;
         }
-        if (isKeyBound(removeConstraintsKeyBinding, key)) {
-            application.removeSelectedConstraints();
+        if (isKeyBound(forceLookAtFaceKeyBinding, key)) {
+            application.forceSelectedTickLookAtFace();
             return true;
         }
         if (isKeyBound(extendPathAndSolveKeyBinding, key)) {
