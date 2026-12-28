@@ -91,7 +91,7 @@ public class ForgeParkourCalculator {
     private KeyBinding deselectKeyBinding;
     private KeyBinding playbackKeyBinding;
     private KeyBinding landingConstraintsKeyBinding;
-    private KeyBinding removeConstraintsKeyBinding;
+    private KeyBinding forceLookAtFaceKeyBinding;
     private KeyBinding extendPathAndSolveKeyBinding;
     private KeyBinding applySurfaceStateKeyBinding;
     private KeyBinding solveKeyBinding;
@@ -175,8 +175,8 @@ public class ForgeParkourCalculator {
         ClientRegistry.registerKeyBinding(playbackKeyBinding);
         landingConstraintsKeyBinding = new KeyBinding("key.parkourcalculator.add_landing_constraints", Keyboard.KEY_B, "key.categories.parkourcalculator");
         ClientRegistry.registerKeyBinding(landingConstraintsKeyBinding);
-        removeConstraintsKeyBinding = new KeyBinding("key.parkourcalculator.remove_selected_constraints", Keyboard.KEY_X, "key.categories.parkourcalculator");
-        ClientRegistry.registerKeyBinding(removeConstraintsKeyBinding);
+        forceLookAtFaceKeyBinding = new KeyBinding("key.parkourcalculator.force_look_at_face", Keyboard.KEY_X, "key.categories.parkourcalculator");
+        ClientRegistry.registerKeyBinding(forceLookAtFaceKeyBinding);
         extendPathAndSolveKeyBinding = new KeyBinding("key.parkourcalculator.extend_path_and_solve_to_block", Keyboard.KEY_U, "key.categories.parkourcalculator");
         ClientRegistry.registerKeyBinding(extendPathAndSolveKeyBinding);
         applySurfaceStateKeyBinding = new KeyBinding("key.parkourcalculator.apply_surface_state", Keyboard.KEY_H, "key.categories.parkourcalculator");
@@ -473,7 +473,7 @@ public class ForgeParkourCalculator {
             landingConstraintsPressed = true;
         }
         boolean removeConstraintsPressed = false;
-        while (removeConstraintsKeyBinding.isPressed()) {
+        while (forceLookAtFaceKeyBinding.isPressed()) {
             removeConstraintsPressed = true;
         }
         boolean extendPathAndSolvePressed = false;
@@ -554,7 +554,7 @@ public class ForgeParkourCalculator {
                 application.onConstraintKey(enter, remove);
             }
             if (removeConstraintsPressed && chordFree) {
-                application.removeSelectedConstraints();
+                application.forceSelectedTickLookAtFace();
             }
             if (extendPathAndSolvePressed && chordFree) {
                 triggerExtendPathAndSolve(mc);
@@ -642,8 +642,8 @@ public class ForgeParkourCalculator {
             application.onConstraintKey(enter, remove);
             return true;
         }
-        if (keyCode == removeConstraintsKeyBinding.getKeyCode()) {
-            application.removeSelectedConstraints();
+        if (keyCode == forceLookAtFaceKeyBinding.getKeyCode()) {
+            application.forceSelectedTickLookAtFace();
             return true;
         }
         if (keyCode == extendPathAndSolveKeyBinding.getKeyCode()) {
