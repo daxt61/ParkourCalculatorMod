@@ -1,4 +1,4 @@
-# Builds the loader jars and runs the core test suite on every push to main/dev
+# Builds the loader jars and runs the core test suite on every push to main/dev/clean-latest
 # and every pull request. The core suite is split into named shards by topic
 # (core/build.gradle testGroups), a big topic into balanced numbered parts, that
 # run as parallel jobs (testShardPlan prints them), so the wall-clock time is the
@@ -16,10 +16,13 @@ on:
     branches:
       - main
       - dev
+      - clean-latest
 
 jobs:
   loaders:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
@@ -55,6 +58,34 @@ jobs:
           path: |
             loader-fabric/versions/*/build/libs/*.jar
             loader-forge/versions/*/build/libs/*.jar
+      - name: collect release jars
+        if: github.ref == 'refs/heads/clean-latest'
+        run: |
+          mkdir -p release-jars
+          find loader-fabric/versions loader-forge/versions -type f -path '*/build/libs/pkc-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -exec cp {} release-jars/ \\;
+          test -n "$(find release-jars -type f -name '*.jar' -print -quit)"
+          ls -lh release-jars
+
+      - name: publish face-lock pre-release
+        if: github.ref == 'refs/heads/clean-latest'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: clean-latest-face-lock-${{ github.run_number }}
+          name: Parkour Calculator Mod - X Face Lock
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          generate_release_notes: false
+          body: |
+            ## X face-lock aiming
+
+            Select exactly one tick in the input table, aim your in-game crosshair at a block face, then press **X**.
+
+            The selected tick's yaw and pitch are calculated from its simulated position and eye height. The mod locks both angles, reruns the simulation, and ray-traces the simulated view to confirm that it still hits the same block and face.
+
+            Both yaw and pitch remain locked on that tick after the operation. If the simulated ray cannot confirm the exact face, the mod keeps the calculated locks and reports the verification warning in the HUD.
+
+            The X key now performs this face-lock action. Selected solver constraints can still be removed from the tick context menu.
+          files: release-jars/*.jar
 
   core-tests:
     runs-on: ubuntu-24.04
