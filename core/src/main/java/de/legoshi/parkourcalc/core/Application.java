@@ -8,6 +8,7 @@ import de.legoshi.parkourcalc.core.route.RouteSearchController;
 import de.legoshi.parkourcalc.core.route.RouteSpan;
 import de.legoshi.parkourcalc.core.route.YawUnlock;
 import de.legoshi.parkourcalc.core.sim.BlockHit;
+import de.legoshi.parkourcalc.core.sim.Face;
 import de.legoshi.parkourcalc.core.sim.BlockOverride;
 import de.legoshi.parkourcalc.core.sim.BlockOverrides;
 import de.legoshi.parkourcalc.core.ports.FilePickerPort;
@@ -1119,6 +1120,103 @@ public final class Application {
 
     public int countSelectedConstraints() {
         return constraintKeyController != null ? constraintKeyController.countSelected() : 0;
+    }
+
+    public void forceSelectedTickLookAtFace() {
+        int rowIndex = selection.singleSelectedRow();
+        if (rowIndex < 0 || rowIndex >= inputData.size()) {
+            pushHudMessage("Select exactly one tick first", HudMessageStyle.COLOR_WARN);
+            return;
+        }
+        if (!mc.isReady()) {
+            pushHudMessage("No loaded player or world", HudMessageStyle.COLOR_WARN);
+            return;
+        }
+        if (isPlaybackRunning()) {
+            pushHudMessage("Stop playback before locking a tick view", HudMessageStyle.COLOR_WARN);
+            return;
+        }
+
+        finishProgressiveSimulationNow();
+        InputRow row = inputData.get(rowIndex);
+        TickState tickState = boxController.getState(rowIndex);
+        BlockHit target = mc.getLookedAtHit();
+        if (tickState == null || target == null || target.hitVec == null) {
+            pushHudMessage("Look at a block face before pressing X", HudMessageStyle.COLOR_WARN);
+            return;
+        }
+
+        Vec3dCore origin = new Vec3dCore(
+                tickState.position.x,
+                tickState.position.y + mc.getEyeHeight(row.isKeyActive(InputRow.Key.SNEAK)),
+                tickState.position.z);
+        double normalX = 0.0;
+        double normalY = 0.0;
+        double normalZ = 0.0;
+        switch (target.face) {
+            case NEG_X: normalX = -1.0; break;
+            case POS_X: normalX = 1.0; break;
+            case NEG_Y: normalY = -1.0; break;
+            case POS_Y: normalY = 1.0; break;
+            case NEG_Z: normalZ = -1.0; break;
+            case POS_Z: normalZ = 1.0; break;
+            default:
+                pushHudMessage("The targeted block face is unsupported", HudMessageStyle.COLOR_WARN);
+                return;
+        }
+
+        row.setYawLocked(true);
+        row.setPitchLocked(true);
+        saveController.markDirty();
+
+        boolean verified = false;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            double faceOffset = 0.001 * (attempt + 1);
+            double aimX = target.hitVec.x + normalX * faceOffset;
+            double aimY = target.hitVec.y + normalY * faceOffset;
+            double aimZ = target.hitVec.z + normalZ * faceOffset;
+            double dx = aimX - origin.x;
+            double dy = aimY - origin.y;
+            double dz = aimZ - origin.z;
+            double horizontal = Math.hypot(dx, dz);
+            if (dx * dx + dy * dy + dz * dz < 1.0E-10) {
+                pushHudMessage("The selected tick is too close to the target face", HudMessageStyle.COLOR_WARN);
+                return;
+            }
+
+            float yaw = horizontal < 1.0E-7
+                    ? boxController.getAppliedYaw(rowIndex)
+                    : (float) Math.toDegrees(Math.atan2(-dx, dz));
+            while (yaw > 180.0f) yaw -= 360.0f;
+            while (yaw < -180.0f) yaw += 360.0f;
+            float pitch = (float) Math.toDegrees(Math.atan2(-dy, horizontal));
+            pitch = Math.max(-90.0f, Math.min(90.0f, pitch));
+            row.setYaw(yaw);
+            row.setPitch(pitch);
+
+            runSimulationSync(rowIndex);
+            finishProgressiveSimulationNow();
+
+            float simulatedYaw = boxController.getAppliedYaw(rowIndex);
+            float simulatedPitch = boxController.getAppliedPitch(rowIndex);
+            BlockHit simulatedHit = mc.getBlockHit(origin, mc.getLookVector(simulatedYaw, simulatedPitch));
+            if (simulatedHit != null
+                    && simulatedHit.x == target.x
+                    && simulatedHit.y == target.y
+                    && simulatedHit.z == target.z
+                    && simulatedHit.face == target.face) {
+                verified = true;
+                break;
+            }
+        }
+
+        if (verified) {
+            pushHudMessage("T" + (rowIndex + 1) + " aimed at " + target.face + " of "
+                    + target.x + " " + target.y + " " + target.z + " · yaw/pitch locked");
+        } else {
+            pushHudMessage("Yaw/pitch locked for T" + (rowIndex + 1)
+                    + ", but the rerun could not confirm the same block face", HudMessageStyle.COLOR_WARN);
+        }
     }
 
     public void captureAngleSolverBlock(BlockSelection.Kind kind) {
