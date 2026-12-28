@@ -111,7 +111,6 @@ public final class InputOverlay {
     private static final String MENU_DELETE = "Delete %d row(s)";
     private static final String MENU_DELETE_SHORTCUT = "Del";
     private static final String MENU_DELETE_CONSTRAINTS = "Delete %d constraint(s)";
-    private static final String MENU_DELETE_CONSTRAINTS_SHORTCUT = "X";
 
     private static final String MENU_DUPLICATE = "Duplicate selected";
     private static final String MENU_SAVE_AS_NEW_TAS = "Save selected as new TAS";
@@ -2592,7 +2591,7 @@ public final class InputOverlay {
         if (count <= 0) {
             return;
         }
-        String label = String.format(MENU_DELETE_CONSTRAINTS, count) + " (" + MENU_DELETE_CONSTRAINTS_SHORTCUT + ")";
+        String label = String.format(MENU_DELETE_CONSTRAINTS, count);
         if (contextDangerButton(label)) {
             deleteSelectedConstraints.run();
         }
