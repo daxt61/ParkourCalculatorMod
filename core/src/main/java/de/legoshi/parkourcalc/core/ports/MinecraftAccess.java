@@ -104,7 +104,7 @@ public interface MinecraftAccess {
                 new Vec3dCore(x + 1.0 - inset, y + 1.0 - inset, z + 1.0 - inset));
     }
 
-    default BlockHit getLookedAtHit() {
+    default BlockHit getBlockHit(Vec3dCore origin, Vec3dCore direction) {
         CollisionRayTrace.World world = new CollisionRayTrace.World() {
             @Override
             public List<AABB> collisionBoxes(int x, int y, int z) {
@@ -119,7 +119,11 @@ public interface MinecraftAccess {
                 return getPressurePlateFootprint(x, y, z) != null || isClimbable(x, y, z);
             }
         };
-        return CollisionRayTrace.trace(world, getEyePosition(), getLookDirection(), PICK_REACH);
+        return CollisionRayTrace.trace(world, origin, direction, PICK_REACH);
+    }
+
+    default BlockHit getLookedAtHit() {
+        return getBlockHit(getEyePosition(), getLookDirection());
     }
 
     default List<AABB> getCollisionBoxes(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
