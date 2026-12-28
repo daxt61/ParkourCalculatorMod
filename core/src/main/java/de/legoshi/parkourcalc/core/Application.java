@@ -1165,10 +1165,6 @@ public final class Application {
                 return;
         }
 
-        row.setYawLocked(true);
-        row.setPitchLocked(true);
-        saveController.markDirty();
-
         boolean verified = false;
         for (int attempt = 0; attempt < 3; attempt++) {
             double faceOffset = 0.001 * (attempt + 1);
@@ -1191,8 +1187,11 @@ public final class Application {
             while (yaw < -180.0f) yaw += 360.0f;
             float pitch = (float) Math.toDegrees(Math.atan2(-dy, horizontal));
             pitch = Math.max(-90.0f, Math.min(90.0f, pitch));
+            row.setYawLocked(true);
+            row.setPitchLocked(true);
             row.setYaw(yaw);
             row.setPitch(pitch);
+            saveController.markDirty();
 
             runSimulationSync(rowIndex);
             finishProgressiveSimulationNow();
